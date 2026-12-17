@@ -1,0 +1,2086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffbe4d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Build Log" />
+  <link id="pwa-manifest-link" rel="manifest" />
+  <title>PATCH NOTES // BUILD LOG</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <style>
+    /* =========================================================================
+       RETRO PALETTE TOKENS & CUSTOM STYLING
+       Supports: AMBER CRT (default), PHOSPHOR GREEN, POCKET GRAY
+       ========================================================================= */
+    :root {
+      --bg-outer: #0d0904;
+      --bg-panel: #171007;
+      --bg-surface: #21170b;
+      --bg-surface-hover: #2c1e0e;
+      --fg-primary: #ffbe4d;
+      --fg-secondary: #c98a2e;
+      --fg-muted: #8a5d1c;
+      --border-main: #d98a1c;
+      --border-subtle: #59390d;
+      --accent-hot: #ffdf73;
+      --accent-danger: #ff6b35;
+      --accent-ok: #7be055;
+      --shadow-tactile: 0 3px 0 #59390d;
+      --shadow-tactile-active: 0 1px 0 #59390d;
+      --scanline-opacity: 0.16;
+      --glow-color: rgba(255, 190, 77, 0.12);
+    }
+
+    body[data-palette="PHOSPHOR GREEN"] {
+      --bg-outer: #051109;
+      --bg-panel: #091d10;
+      --bg-surface: #0f2b18;
+      --bg-surface-hover: #163c22;
+      --fg-primary: #66ff99;
+      --fg-secondary: #2ec262;
+      --fg-muted: #1b783c;
+      --border-main: #39d971;
+      --border-subtle: #15542b;
+      --accent-hot: #b8ffd0;
+      --accent-danger: #ff785a;
+      --accent-ok: #8dff66;
+      --shadow-tactile: 0 3px 0 #15542b;
+      --shadow-tactile-active: 0 1px 0 #15542b;
+      --glow-color: rgba(102, 255, 153, 0.11);
+    }
+
+    body[data-palette="POCKET GRAY"] {
+      --bg-outer: #161816;
+      --bg-panel: #222522;
+      --bg-surface: #2d312d;
+      --bg-surface-hover: #383d38;
+      --fg-primary: #e3e8df;
+      --fg-secondary: #a5b09f;
+      --fg-muted: #6c7568;
+      --border-main: #c7d1c2;
+      --border-subtle: #485046;
+      --accent-hot: #ffffff;
+      --accent-danger: #ff8566;
+      --accent-ok: #9be87d;
+      --shadow-tactile: 0 3px 0 #485046;
+      --shadow-tactile-active: 0 1px 0 #485046;
+      --glow-color: rgba(227, 232, 223, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      height: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--bg-outer);
+      color: var(--fg-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      transition: background-color 180ms ease, color 180ms ease;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg-outer);
+      color: var(--fg-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      transition: background-color 180ms ease, color 180ms ease;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .font-mono-retro {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .font-pixel {
+      font-family: 'Press Start 2P', 'JetBrains Mono', monospace;
+      letter-spacing: 0.03em;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Retro Cartridge Panel */
+    .retro-panel {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-main);
+      box-shadow: 0 0 28px var(--glow-color);
+      border-radius: 6px;
+    }
+
+    .retro-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+    }
+
+    .retro-card-interactive:hover {
+      background-color: var(--bg-surface-hover);
+      border-color: var(--border-main);
+    }
+
+    /* Chunky Tactile Buttons */
+    .retro-btn {
+      background-color: var(--bg-surface);
+      color: var(--fg-primary);
+      border: 1px solid var(--border-main);
+      border-radius: 6px;
+      box-shadow: var(--shadow-tactile);
+      transition: transform 90ms ease, box-shadow 90ms ease, background-color 120ms ease, color 120ms ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .retro-btn:hover {
+      background-color: var(--bg-surface-hover);
+      color: var(--accent-hot);
+    }
+
+    .retro-btn:active {
+      transform: translateY(2px);
+      box-shadow: var(--shadow-tactile-active);
+    }
+
+    .retro-btn-primary {
+      background-color: var(--fg-primary);
+      color: var(--bg-outer);
+      border: 1px solid var(--accent-hot);
+      box-shadow: var(--shadow-tactile);
+      font-weight: 700;
+    }
+
+    .retro-btn-primary:hover {
+      background-color: var(--accent-hot);
+      color: var(--bg-outer);
+    }
+
+    .retro-btn-primary:active {
+      transform: translateY(2px);
+      box-shadow: var(--shadow-tactile-active);
+    }
+
+    .retro-input {
+      background-color: var(--bg-outer);
+      color: var(--fg-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      outline: none;
+      transition: border-color 130ms ease;
+    }
+
+    .retro-input:focus {
+      border-color: var(--border-main);
+    }
+
+    .retro-input::placeholder {
+      color: var(--fg-muted);
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-outer);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-subtle);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--border-main);
+    }
+
+    @keyframes pulseBanner {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+
+    .levelup-anim {
+      animation: pulseBanner 0.55s ease 2;
+    }
+
+    /* Smooth Continuous Fill Bar */
+    .continuous-bar-track {
+      width: 100%;
+      height: 16px;
+      background-color: var(--bg-outer);
+      border: 1px solid var(--border-main);
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .continuous-bar-fill {
+      height: 100%;
+      transition: width 260ms ease-out;
+    }
+
+    /* Portrait Phone Frame */
+    .phone-column {
+      width: 100%;
+      max-width: 440px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+  </style>
+</head>
+<body data-palette="AMBER CRT">
+  <!-- Vertical Portrait Cartridge Shell -->
+  <div class="min-h-[100dvh] w-full flex flex-col items-center justify-start px-3 pt-3 pb-28">
+    <div class="phone-column flex flex-col gap-3.5">
+
+      <!-- Cartridge Top Utility Bar -->
+      <header class="retro-panel p-3.5 flex items-center justify-between gap-2.5">
+        <div class="flex flex-col gap-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background: var(--accent-ok);"></span>
+            <span id="header-player-name" class="font-pixel text-[11px] truncate" style="color: var(--accent-hot);"></span>
+          </div>
+          <p class="font-mono-retro text-[11px] truncate" style="color: var(--fg-secondary);">
+            Gym · GATE · Focus · Sleep
+          </p>
+        </div>
+
+        <!-- LOG SESSION button appears only on the HOME (Home + Logbook) page -->
+        <button
+          id="btn-top-log"
+          type="button"
+          onclick="openQuickLogModal()"
+          class="hidden retro-btn retro-btn-primary font-mono-retro text-xs px-3.5 py-2.5 min-h-[42px] shrink-0"
+        >
+          LOG SESSION
+        </button>
+      </header>
+
+      <!-- Level-Up / Toast Banner Area -->
+      <div id="toast-container" class="flex flex-col gap-2" aria-live="polite"></div>
+
+      <!-- Dynamic Tab Viewport -->
+      <main id="app-viewport" class="w-full flex flex-col gap-3.5"></main>
+
+    </div>
+  </div>
+
+  <!-- Fixed Bottom Navigation Bar (Vertical Phone Dock) -->
+  <nav
+    aria-label="Primary Navigation"
+    class="fixed bottom-0 left-0 right-0 z-30 border-t px-3 pt-2"
+    style="background-color: var(--bg-panel); border-color: var(--border-main); padding-bottom: max(10px, env(safe-area-inset-bottom));"
+  >
+    <div class="phone-column grid grid-cols-4 gap-1.5">
+      <button
+        id="tab-CHAR"
+        type="button"
+        onclick="switchTab('CHAR')"
+        class="retro-btn font-mono-retro text-[10px] py-2.5 px-1 min-h-[44px] truncate"
+      >
+        CHAR
+      </button>
+      <button
+        id="tab-HOME"
+        type="button"
+        onclick="switchTab('HOME')"
+        class="retro-btn font-mono-retro text-[10px] py-2.5 px-1 min-h-[44px] truncate"
+      >
+        HOME
+      </button>
+      <button
+        id="tab-BOSS"
+        type="button"
+        onclick="switchTab('BOSS')"
+        class="retro-btn font-mono-retro text-[10px] py-2.5 px-1 min-h-[44px] truncate"
+      >
+        BOSS
+      </button>
+      <button
+        id="tab-THEME"
+        type="button"
+        onclick="switchTab('THEME')"
+        class="retro-btn font-mono-retro text-[10px] py-2.5 px-1 min-h-[44px] truncate"
+      >
+        THEME
+      </button>
+    </div>
+  </nav>
+
+  <!-- First-Launch Play Store Style Name Setup Modal -->
+  <div
+    id="onboarding-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4"
+    style="background: rgba(0, 0, 0, 0.88);"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="onboarding-title"
+  >
+    <form
+      id="onboarding-form"
+      onsubmit="completeOnboarding(event)"
+      class="w-full max-w-md retro-panel p-5 flex flex-col gap-4"
+    >
+      <div>
+        <div id="onboarding-title" class="font-pixel text-xs sm:text-sm" style="color: var(--accent-hot);">
+          WELCOME
+        </div>
+        <p class="font-mono-retro text-xs mt-2 leading-relaxed" style="color: var(--fg-secondary);">
+          What should we call you? Your journey will start fresh at Level 1.
+        </p>
+      </div>
+
+      <div>
+        <label for="onboarding-name-input" class="block font-mono-retro text-xs mb-1.5" style="color: var(--fg-primary);">
+          YOUR NAME
+        </label>
+        <input
+          id="onboarding-name-input"
+          type="text"
+          maxlength="32"
+          required
+          placeholder="Enter your name..."
+          class="retro-input w-full px-3 py-2.5 font-mono-retro text-xs sm:text-sm min-h-[42px]"
+        />
+      </div>
+
+      <button
+        type="submit"
+        class="retro-btn retro-btn-primary font-mono-retro text-xs sm:text-sm px-4 py-2.5 min-h-[44px] w-full"
+      >
+        Start Fresh
+      </button>
+    </form>
+  </div>
+
+  <!-- Super Simple One-Screen Session Logger Modal -->
+  <div
+    id="quick-log-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4"
+    style="background: rgba(0, 0, 0, 0.78);"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-log-title"
+  >
+    <div class="w-full max-w-lg retro-panel p-4 sm:p-5 flex flex-col gap-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2 border-b pb-3" style="border-color: var(--border-subtle);">
+        <div>
+          <div id="modal-log-title" class="font-pixel text-[11px] sm:text-xs" style="color: var(--accent-hot);">
+            LOG SESSION
+          </div>
+          <p class="font-mono-retro text-xs mt-1" style="color: var(--fg-secondary);">
+            1. Pick category -> 2. Tap a preset or type details -> 3. Save &amp; Gain XP
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="closeQuickLogModal()"
+          class="retro-btn font-mono-retro text-xs px-3 py-1.5 min-h-[36px] shrink-0"
+        >
+          Close
+        </button>
+      </div>
+
+      <!-- Step 1: Pick Area (Gym, GATE, Focus, or Sleep & Recovery) -->
+      <div>
+        <label class="block font-mono-retro text-xs mb-1.5" style="color: var(--fg-secondary);">
+          STEP 1 · PICK CATEGORY
+        </label>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-modal-domain="GYM" onclick="selectModalDomain('GYM')" class="modal-domain-btn retro-btn font-mono-retro text-xs py-2.5 px-2 min-h-[42px]">Gym</button>
+          <button type="button" data-modal-domain="GATE" onclick="selectModalDomain('GATE')" class="modal-domain-btn retro-btn font-mono-retro text-xs py-2.5 px-2 min-h-[42px]">GATE Prep</button>
+          <button type="button" data-modal-domain="FOC" onclick="selectModalDomain('FOC')" class="modal-domain-btn retro-btn font-mono-retro text-xs py-2.5 px-2 min-h-[42px]">Deep Focus</button>
+          <button type="button" data-modal-domain="VIT" onclick="selectModalDomain('VIT')" class="modal-domain-btn retro-btn font-mono-retro text-xs py-2.5 px-2 min-h-[42px]">Sleep &amp; Rest</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Presets & Details -->
+      <div>
+        <label class="block font-mono-retro text-xs mb-1.5" style="color: var(--fg-secondary);">
+          STEP 2 · QUICK PRESETS
+        </label>
+        <div id="modal-presets-list" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <div>
+          <label for="log-title-input" class="block font-mono-retro text-xs mb-1" style="color: var(--fg-secondary);">
+            SESSION NAME
+          </label>
+          <input
+            id="log-title-input"
+            type="text"
+            maxlength="80"
+            oninput="updateLogXpPreview()"
+            placeholder="e.g. 60m GATE PYQs or Push Workout"
+            class="retro-input w-full px-3 py-2.5 font-mono-retro text-xs min-h-[42px]"
+          />
+        </div>
+
+        <div>
+          <label for="log-duration-input" class="block font-mono-retro text-xs mb-1" style="color: var(--fg-secondary);">
+            DURATION (MINS)
+          </label>
+          <input
+            id="log-duration-input"
+            type="number"
+            min="5"
+            max="600"
+            step="5"
+            value="60"
+            oninput="updateLogXpPreview()"
+            class="retro-input w-full px-3 py-2.5 font-mono-retro text-xs min-h-[42px]"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label for="log-note-input" class="block font-mono-retro text-xs mb-1" style="color: var(--fg-secondary);">
+          QUICK NOTE (OPTIONAL)
+        </label>
+        <input
+          id="log-note-input"
+          type="text"
+          maxlength="140"
+          placeholder="e.g. Solved 25 Signals PYQs or Bench press 70kg"
+          class="retro-input w-full px-3 py-2.5 font-mono-retro text-xs min-h-[42px]"
+        />
+      </div>
+
+      <!-- Step 3: Clear XP Preview & Save Button -->
+      <div class="retro-card p-3.5 flex flex-col gap-3">
+        <div>
+          <div class="font-mono-retro text-[11px]" style="color: var(--fg-secondary);">YOU WILL EARN</div>
+          <div id="log-xp-preview" class="font-mono-retro text-sm font-bold mt-0.5" style="color: var(--accent-ok);">
+            +85 XP · boosts INT · +1 boss session
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="commitQuickLog()"
+          class="retro-btn retro-btn-primary font-mono-retro text-xs sm:text-sm px-4 py-2.5 min-h-[44px] w-full"
+        >
+          Save &amp; Gain XP
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. CONSTANTS, PALETTES, PRESETS & RETRO AUDIO FEEDBACK
+       ========================================================================= */
+    const STORAGE_KEY = 'patch_notes_build_log_v4_fresh';
+    const PALETTES = ['AMBER CRT', 'PHOSPHOR GREEN', 'POCKET GRAY'];
+
+    const PRESETS_BY_DOMAIN = {
+      GATE: [
+        { label: '60m GATE PYQs', title: '60m GATE PYQs & Concept Practice', mins: 60, stat: 'INT', baseXp: 85, goalSteps: 1 },
+        { label: '45m Topic Revision', title: 'GATE Subject Notes & Formulas', mins: 45, stat: 'INT', baseXp: 70, goalSteps: 1 },
+        { label: '90m Mock Review', title: 'GATE Mock Test & Mistake Review', mins: 90, stat: 'INT', baseXp: 125, goalSteps: 1 }
+      ],
+      GYM: [
+        { label: 'Gym Workout', title: 'Gym Strength Workout', mins: 65, stat: 'STR', baseXp: 95, goalSteps: 1 },
+        { label: 'Upper / Lower Split', title: 'Gym Split Session', mins: 60, stat: 'STR', baseXp: 90, goalSteps: 1 },
+        { label: 'Cardio & Mobility', title: 'Cardio & Mobility Session', mins: 35, stat: 'STR', baseXp: 65, goalSteps: 1 }
+      ],
+      FOC: [
+        { label: '90m Deep Block', title: '90m Distraction-Free Study Block', mins: 90, stat: 'FOC', baseXp: 90, goalSteps: 1 },
+        { label: '30m Recall Sprint', title: '30m Formula & Flashcard Sprint', mins: 30, stat: 'FOC', baseXp: 55, goalSteps: 1 }
+      ],
+      VIT: [
+        { label: 'Sleep Log', title: 'Sleep Log', mins: 0, stat: 'VIT', baseXp: 70, goalSteps: 1 },
+        { label: 'Rest & Recovery', title: 'Rest & Recovery', mins: 30, stat: 'VIT', baseXp: 60, goalSteps: 1 }
+      ]
+    };
+
+    const CHARACTER_OUTFITS = [
+      { minLevel: 1, name: 'Level 1 Outfit', jacketColor: '#4a5568', trimColor: '#a0aec0', hasTie: false, hasGlasses: false, hasBadge: false },
+      { minLevel: 4, name: 'Level 4 Outfit', jacketColor: '#2b6cb0', trimColor: '#90cdf4', hasTie: false, hasGlasses: true, hasBadge: false },
+      { minLevel: 7, name: 'Level 7 Outfit', jacketColor: '#234e52', trimColor: '#f6e05e', hasTie: true, hasGlasses: true, hasBadge: false },
+      { minLevel: 10, name: 'Level 10 Outfit', jacketColor: '#742a2a', trimColor: '#fbd38d', hasTie: true, hasGlasses: true, hasBadge: true }
+    ];
+
+    const THEME_UNLOCKS = [
+      { id: 'pal-amber', name: 'Amber CRT', reqText: 'Available', unlocked: () => true },
+      { id: 'pal-green', name: 'Phosphor Green', reqText: 'Reach Level 4', unlocked: (s) => s.level >= 4 },
+      { id: 'pal-gray', name: 'Pocket Gray', reqText: 'Defeat 1 Boss', unlocked: (s) => s.bossesDefeated >= 1 }
+    ];
+
+    const PALETTE_TO_KEY = {
+      'Amber CRT': 'AMBER CRT',
+      'AMBER CRT': 'AMBER CRT',
+      'Phosphor Green': 'PHOSPHOR GREEN',
+      'PHOSPHOR GREEN': 'PHOSPHOR GREEN',
+      'Pocket Gray': 'POCKET GRAY',
+      'POCKET GRAY': 'POCKET GRAY'
+    };
+
+    function normalizePaletteKey(name) {
+      return PALETTE_TO_KEY[name] || 'AMBER CRT';
+    }
+
+    // Subtle synthesized chiptune chimes using Tone.js (no external audio files)
+    let retroSynth = null;
+    async function playRetroCue(type = 'tick') {
+      try {
+        if (typeof Tone === 'undefined') return;
+        if (Tone.context.state !== 'running') {
+          await Tone.start();
+        }
+        if (!retroSynth) {
+          retroSynth = new Tone.Synth({
+            oscillator: { type: 'square' },
+            envelope: { attack: 0.005, decay: 0.06, sustain: 0.02, release: 0.05 },
+            volume: -18
+          }).toDestination();
+        }
+        const now = Tone.now();
+        if (type === 'levelup') {
+          retroSynth.triggerAttackRelease('C5', '0.09', now);
+          retroSynth.triggerAttackRelease('E5', '0.09', now + 0.09);
+          retroSynth.triggerAttackRelease('G5', '0.16', now + 0.18);
+        } else if (type === 'xp') {
+          retroSynth.triggerAttackRelease('A4', '0.06', now);
+          retroSynth.triggerAttackRelease('E5', '0.08', now + 0.06);
+        } else {
+          retroSynth.triggerAttackRelease('G4', '0.05', now);
+        }
+      } catch (_err) {
+        // Audio is optional and should never block UI actions
+      }
+    }
+
+    /* =========================================================================
+       2. DATE & XP HELPERS
+       ========================================================================= */
+    function getTodayKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function xpRequiredForLevel(level) {
+      return 250 + (level - 1) * 90;
+    }
+
+    function statXpRequired(statLevel) {
+      return 120 + (statLevel - 1) * 50;
+    }
+
+    function getOutfitForLevel(level) {
+      let chosen = CHARACTER_OUTFITS[0];
+      for (const o of CHARACTER_OUTFITS) {
+        if (level >= o.minLevel) chosen = o;
+      }
+      return chosen;
+    }
+
+    /* =========================================================================
+       3. FRESH LEVEL 1 STATE (NO PRESET DATA / NO PRESET SLEEP LOGS)
+       ========================================================================= */
+    function createEmptyLevel1State() {
+      const today = getTodayKey();
+      return {
+        playerName: '',
+        onboardingDone: false,
+        palette: 'AMBER CRT',
+        activeTab: 'CHAR',
+        level: 1,
+        xp: 0,
+        streak: 0,
+        lastActiveDate: today,
+        bossesDefeated: 0,
+        sleepHours: null,
+        stats: {
+          STR: { level: 1, xp: 0, weeklyMetric: 0 },
+          INT: { level: 1, xp: 0, weeklyMetric: 0 },
+          FOC: { level: 1, xp: 0, weeklyMetric: 0 },
+          VIT: { level: 1, xp: 0, weeklyMetric: 0 }
+        },
+        dailyQuests: [],
+        weeklyBoss: {
+          name: '',
+          completedSessions: 0,
+          targetSessions: 1,
+          xpReward: 100,
+          daysLeft: 7
+        },
+        dailyCriteriaLogs: [],
+        logs: []
+      };
+    }
+
+    let state = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          state = createEmptyLevel1State();
+          saveState();
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        const empty = createEmptyLevel1State();
+        const rawBoss = parsed.weeklyBoss || {};
+        state = {
+          ...empty,
+          ...parsed,
+          playerName: typeof parsed.playerName === 'string' ? parsed.playerName : '',
+          onboardingDone: Boolean(parsed.onboardingDone && (parsed.playerName || '').trim()),
+          palette: normalizePaletteKey(parsed.palette),
+          level: Math.max(1, Number(parsed.level) || 1),
+          xp: Math.max(0, Number(parsed.xp) || 0),
+          sleepHours: typeof parsed.sleepHours === 'number' ? parsed.sleepHours : null,
+          stats: { ...empty.stats, ...(parsed.stats || {}) },
+          dailyQuests: Array.isArray(parsed.dailyQuests) ? parsed.dailyQuests : [],
+          weeklyBoss: {
+            name: rawBoss.name || '',
+            completedSessions: Math.max(0, Number(rawBoss.completedSessions) || 0),
+            targetSessions: Math.max(1, Number(rawBoss.targetSessions) || 1),
+            xpReward: Math.max(50, Number(rawBoss.xpReward) || 100),
+            daysLeft: rawBoss.daysLeft ?? 7
+          },
+          dailyCriteriaLogs: Array.isArray(parsed.dailyCriteriaLogs) ? parsed.dailyCriteriaLogs : [],
+          logs: Array.isArray(parsed.logs) ? parsed.logs : []
+        };
+      } catch (err) {
+        console.error('Failed to load state:', err);
+        state = createEmptyLevel1State();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Failed to save state:', err);
+      }
+    }
+
+    function openOnboardingIfNeeded() {
+      const modal = document.getElementById('onboarding-modal');
+      if (!modal) return;
+      if (!state.onboardingDone || !(state.playerName || '').trim()) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        const input = document.getElementById('onboarding-name-input');
+        if (input) {
+          input.value = state.playerName || '';
+          setTimeout(() => input.focus(), 50);
+        }
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function completeOnboarding(e) {
+      e.preventDefault();
+      const input = document.getElementById('onboarding-name-input');
+      const nameVal = ((input && input.value) || '').trim();
+      if (!nameVal) return;
+
+      const fresh = createEmptyLevel1State();
+      state = {
+        ...fresh,
+        playerName: nameVal,
+        onboardingDone: true,
+        palette: state ? state.palette : 'AMBER CRT',
+        activeTab: 'CHAR'
+      };
+      saveState();
+      openOnboardingIfNeeded();
+      render();
+      playRetroCue('levelup');
+      pushToast(`Welcome, ${nameVal}! Started fresh at Level 1.`);
+    }
+
+    /* =========================================================================
+       4. TOASTS, LEVEL-UP & CORE GAMEPLAY ENGINE
+       ========================================================================= */
+    function pushToast(message, isLevelUp = false) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = `retro-panel px-3.5 py-2.5 flex items-center justify-between gap-3 font-mono-retro text-xs ${isLevelUp ? 'levelup-anim' : ''}`;
+      el.style.borderColor = isLevelUp ? 'var(--accent-hot)' : 'var(--border-main)';
+      el.style.backgroundColor = isLevelUp ? 'var(--bg-surface-hover)' : 'var(--bg-panel)';
+      el.innerHTML = `
+        <span style="color: ${isLevelUp ? 'var(--accent-hot)' : 'var(--accent-ok)'}; font-weight: ${isLevelUp ? '700' : '500'};">
+          ${escapeHtml(message)}
+        </span>
+        <button type="button" onclick="this.parentElement.remove()" class="retro-btn font-mono-retro text-[11px] px-2.5 py-1 shrink-0">Dismiss</button>
+      `;
+      container.prepend(el);
+      setTimeout(() => {
+        if (el.parentElement) el.remove();
+      }, isLevelUp ? 5500 : 3200);
+    }
+
+    function applyXpAndStat(xpAmount, statCode, bossSessions = 0, mins = 0) {
+      const prevLevel = state.level;
+      state.xp += xpAmount;
+
+      while (state.xp >= xpRequiredForLevel(state.level)) {
+        state.xp -= xpRequiredForLevel(state.level);
+        state.level += 1;
+      }
+
+      if (statCode && state.stats[statCode]) {
+        const st = state.stats[statCode];
+        const statGainXp = Math.max(25, Math.round(xpAmount * 0.75));
+        st.xp += statGainXp;
+        while (st.xp >= statXpRequired(st.level)) {
+          st.xp -= statXpRequired(st.level);
+          st.level += 1;
+        }
+
+        if (statCode === 'INT') {
+          st.weeklyMetric = Number((st.weeklyMetric + (mins || 60) / 60).toFixed(1));
+        } else {
+          st.weeklyMetric = Number((st.weeklyMetric + 1).toFixed(1));
+        }
+      }
+
+      if (bossSessions > 0 && state.weeklyBoss && state.weeklyBoss.name) {
+        state.weeklyBoss.completedSessions = Math.min(
+          state.weeklyBoss.targetSessions,
+          state.weeklyBoss.completedSessions + bossSessions
+        );
+      }
+
+      const today = getTodayKey();
+      if (state.lastActiveDate !== today) {
+        state.streak += 1;
+        state.lastActiveDate = today;
+      }
+
+      if (state.level > prevLevel) {
+        const newOutfit = getOutfitForLevel(state.level);
+        playRetroCue('levelup');
+        pushToast(`LEVEL UP! Level ${state.level} · ${newOutfit.name}`, true);
+      } else {
+        playRetroCue('xp');
+      }
+    }
+
+    function toggleDailyQuest(questId) {
+      const quest = state.dailyQuests.find((q) => q.id === questId);
+      if (!quest) return;
+
+      if (!quest.done) {
+        quest.done = true;
+        applyXpAndStat(quest.xp, quest.stat, quest.goalSteps || 1, 45);
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        state.logs.unshift({
+          id: `log-${Date.now()}`,
+          dateKey: getTodayKey(),
+          timeStr,
+          domain: quest.domain,
+          stat: quest.stat,
+          title: quest.title,
+          mins: 45,
+          xp: quest.xp,
+          note: 'Completed from today’s to-do list'
+        });
+        pushToast(`Done: +${quest.xp} XP added to ${quest.stat}`);
+      } else {
+        quest.done = false;
+        state.xp = Math.max(0, state.xp - quest.xp);
+        if (state.weeklyBoss && state.weeklyBoss.name) {
+          state.weeklyBoss.completedSessions = Math.max(
+            0,
+            state.weeklyBoss.completedSessions - (quest.goalSteps || 1)
+          );
+        }
+        playRetroCue('tick');
+        pushToast(`Unchecked: -${quest.xp} XP`);
+      }
+
+      saveState();
+      render();
+    }
+
+    function addCustomQuest(e) {
+      e.preventDefault();
+      const titleInput = document.getElementById('new-quest-title');
+      const statSelect = document.getElementById('new-quest-stat');
+      const xpInput = document.getElementById('new-quest-xp');
+      const title = (titleInput.value || '').trim();
+      if (!title) return;
+
+      const stat = statSelect.value || 'INT';
+      const xp = Math.max(15, Math.min(500, Number(xpInput && xpInput.value) || 80));
+      const domainMap = { STR: 'GYM', INT: 'GATE', FOC: 'FOC', VIT: 'VIT' };
+
+      state.dailyQuests.push({
+        id: `q-${Date.now()}`,
+        title,
+        domain: domainMap[stat] || 'GATE',
+        stat,
+        xp,
+        goalSteps: 1,
+        done: false
+      });
+
+      titleInput.value = '';
+      saveState();
+      render();
+      playRetroCue('tick');
+      pushToast(`Added to-do item (+${xp} XP)`);
+    }
+
+    /* =========================================================================
+       5. LOGBOOK CRITERIA ENTRY & EXCEL (.XLS) EXPORT
+       ========================================================================= */
+    function submitCriteriaLog(e) {
+      e.preventDefault();
+      const screenTimeHrs = Math.max(0, Math.min(24, Number(document.getElementById('crit-screen-time').value) || 0));
+      const workHours = Math.max(0, Math.min(24, Number(document.getElementById('crit-work-hours').value) || 0));
+      const satisfiedEl = document.querySelector('input[name="crit-satisfied"]:checked');
+      const satisfied = satisfiedEl ? satisfiedEl.value : 'Yes';
+      const note = (document.getElementById('crit-note').value || '').trim();
+
+      const checkedIds = Array.from(document.querySelectorAll('.crit-task-checkbox:checked')).map((el) => el.value);
+      const completedTasks = state.dailyQuests
+        .filter((q) => checkedIds.includes(q.id))
+        .map((q) => q.title);
+
+      checkedIds.forEach((qid) => {
+        const q = state.dailyQuests.find((item) => item.id === qid);
+        if (q && !q.done) {
+          q.done = true;
+          applyXpAndStat(q.xp, q.stat, q.goalSteps || 1, 45);
+        }
+      });
+
+      const bonusXp =
+        Math.round(workHours * 20) +
+        (satisfied === 'Yes' ? 40 : satisfied === 'Partially' ? 20 : 10) +
+        (screenTimeHrs <= 3 ? 25 : 0);
+
+      applyXpAndStat(bonusXp, 'FOC', 0, Math.round(workHours * 60));
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      state.dailyCriteriaLogs.unshift({
+        id: `crit-${Date.now()}`,
+        dateKey: getTodayKey(),
+        timeStr,
+        completedTasks,
+        screenTimeHrs,
+        workHours,
+        satisfied,
+        note
+      });
+
+      state.logs.unshift({
+        id: `log-${Date.now()}`,
+        dateKey: getTodayKey(),
+        timeStr,
+        domain: 'FOC',
+        stat: 'FOC',
+        title: `Daily Check-In: ${workHours}h Work · ${screenTimeHrs}h Screen (${satisfied})`,
+        mins: Math.round(workHours * 60),
+        xp: bonusXp,
+        note: note || (completedTasks.length ? `Done: ${completedTasks.join(', ')}` : 'Logged daily criteria')
+      });
+
+      saveState();
+      render();
+      pushToast(`Logbook saved (+${bonusXp} XP) and added to Excel export!`);
+    }
+
+    function downloadExcelSheet() {
+      const rows = [];
+      rows.push([
+        'Date',
+        'Time',
+        'Completed Today To-Do Items',
+        '1. Screen Time (hrs)',
+        '2. Work Duration (hrs)',
+        '3. Satisfied?',
+        'Notes'
+      ]);
+
+      (state.dailyCriteriaLogs || []).forEach((c) => {
+        rows.push([
+          c.dateKey || '',
+          c.timeStr || '',
+          (c.completedTasks && c.completedTasks.length) ? c.completedTasks.join(' | ') : 'None selected',
+          c.screenTimeHrs ?? '',
+          c.workHours ?? '',
+          c.satisfied || '',
+          c.note || ''
+        ]);
+      });
+
+      rows.push([]);
+      rows.push(['ALL SESSION LOGS (FULL DURATION)']);
+      rows.push(['Date', 'Time', 'Category', 'Stat', 'Session Title', 'Duration (mins)', 'XP Earned', 'Note']);
+      (state.logs || []).forEach((l) => {
+        rows.push([
+          l.dateKey || '',
+          l.timeStr || '',
+          l.domain || '',
+          l.stat || '',
+          l.title || '',
+          l.mins ?? '',
+          l.xp ?? '',
+          l.note || ''
+        ]);
+      });
+
+      const tableRowsHtml = rows
+        .map(
+          (r) =>
+            `<tr>${r
+              .map((cell) => `<td>${escapeHtml(cell === undefined || cell === null ? '' : String(cell))}</td>`)
+              .join('')}</tr>`
+        )
+        .join('');
+
+      const excelXml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+          <head>
+            <meta charset="UTF-8" />
+            <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>
+              <x:Name>BuildLog_Data</x:Name>
+              <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
+            </x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
+          </head>
+          <body>
+            <table border="1">${tableRowsHtml}</table>
+          </body>
+        </html>
+      `;
+
+      const blob = new Blob([excelXml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `BuildLog_All_Data_${getTodayKey()}.xls`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      playRetroCue('tick');
+      pushToast('Downloaded Excel sheet (.xls) with all logged data!');
+    }
+
+    /* =========================================================================
+       6. QUICK LOG MODAL LOGIC
+       ========================================================================= */
+    let modalDomain = 'GATE';
+    let modalSelectedPresetIdx = 0;
+
+    function openQuickLogModal(defaultDomain = null, defaultPresetIdx = 0) {
+      modalDomain = defaultDomain || 'GATE';
+      modalSelectedPresetIdx = defaultPresetIdx;
+      const modal = document.getElementById('quick-log-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      syncModalDomainUI();
+      applyPresetToInputs(modalSelectedPresetIdx);
+      playRetroCue('tick');
+    }
+
+    function closeQuickLogModal() {
+      const modal = document.getElementById('quick-log-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function selectModalDomain(domain) {
+      modalDomain = domain;
+      modalSelectedPresetIdx = 0;
+      syncModalDomainUI();
+      applyPresetToInputs(0);
+      playRetroCue('tick');
+    }
+
+    function syncModalDomainUI() {
+      document.querySelectorAll('.modal-domain-btn').forEach((btn) => {
+        const isActive = btn.dataset.modalDomain === modalDomain;
+        btn.style.backgroundColor = isActive ? 'var(--fg-primary)' : 'var(--bg-surface)';
+        btn.style.color = isActive ? 'var(--bg-outer)' : 'var(--fg-primary)';
+        btn.style.fontWeight = isActive ? '700' : '500';
+      });
+
+      const presets = PRESETS_BY_DOMAIN[modalDomain] || [];
+      const listEl = document.getElementById('modal-presets-list');
+      listEl.innerHTML = presets
+        .map((p, idx) => {
+          const active = idx === modalSelectedPresetIdx;
+          return `
+            <button
+              type="button"
+              onclick="applyPresetToInputs(${idx})"
+              class="retro-btn font-mono-retro text-xs px-3 py-2 min-h-[36px]"
+              style="background-color: ${active ? 'var(--bg-surface-hover)' : 'var(--bg-surface)'}; border-color: ${active ? 'var(--accent-hot)' : 'var(--border-subtle)'}; color: ${active ? 'var(--accent-hot)' : 'var(--fg-primary)'};"
+            >
+              ${escapeHtml(p.label)} (+${p.baseXp} XP)
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function applyPresetToInputs(idx) {
+      modalSelectedPresetIdx = idx;
+      const presets = PRESETS_BY_DOMAIN[modalDomain] || [];
+      const preset = presets[idx] || { title: `${modalDomain} Session`, mins: 60, baseXp: 80, goalSteps: 1 };
+      document.getElementById('log-title-input').value = preset.title;
+      document.getElementById('log-duration-input').value = preset.mins;
+      document.getElementById('log-note-input').value = '';
+      syncModalDomainUI();
+      updateLogXpPreview();
+    }
+
+    function computeModalXp() {
+      const mins = Math.max(0, Number(document.getElementById('log-duration-input').value) || 0);
+      const presets = PRESETS_BY_DOMAIN[modalDomain] || [];
+      const preset = presets[modalSelectedPresetIdx];
+      const base = preset ? preset.baseXp : 70;
+      const goalSteps = preset ? preset.goalSteps : 1;
+      const bonus = modalDomain === 'VIT' ? 0 : Math.min(45, Math.round((mins - 30) * 0.35));
+      const xp = Math.max(35, base + bonus);
+      return { xp, goalSteps, mins };
+    }
+
+    function updateLogXpPreview() {
+      const { xp, goalSteps } = computeModalXp();
+      const statMap = { GATE: 'INT', GYM: 'STR', FOC: 'FOC', VIT: 'VIT' };
+      const st = statMap[modalDomain] || 'INT';
+      document.getElementById('log-xp-preview').textContent = `+${xp} XP · boosts ${st} · +${goalSteps} boss session`;
+    }
+
+    function commitQuickLog() {
+      const titleInput = document.getElementById('log-title-input');
+      const noteInput = document.getElementById('log-note-input');
+      const title = (titleInput.value || '').trim() || `${modalDomain} Session`;
+      const note = (noteInput.value || '').trim();
+      const { xp, goalSteps, mins } = computeModalXp();
+      const statMap = { GATE: 'INT', GYM: 'STR', FOC: 'FOC', VIT: 'VIT' };
+      const stat = statMap[modalDomain] || 'INT';
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      applyXpAndStat(xp, stat, goalSteps, mins);
+
+      state.logs.unshift({
+        id: `log-${Date.now()}`,
+        dateKey: getTodayKey(),
+        timeStr,
+        domain: modalDomain,
+        stat,
+        title,
+        mins,
+        xp,
+        note
+      });
+
+      saveState();
+      closeQuickLogModal();
+      render();
+      pushToast(`Saved "${title}" (+${xp} XP)`);
+    }
+
+    /* =========================================================================
+       7. BOSS FIGHT & THEME CONTROLS
+       ========================================================================= */
+    function completeOneBossSession() {
+      if (!state.weeklyBoss || !state.weeklyBoss.name) return;
+      state.weeklyBoss.completedSessions = Math.min(
+        state.weeklyBoss.targetSessions,
+        (state.weeklyBoss.completedSessions || 0) + 1
+      );
+      applyXpAndStat(35, 'FOC', 0, 45);
+      saveState();
+      render();
+      pushToast(
+        `Boss session logged! (${state.weeklyBoss.completedSessions}/${state.weeklyBoss.targetSessions}) +35 session XP`
+      );
+    }
+
+    function claimBossVictoryXp() {
+      if (!state.weeklyBoss || !state.weeklyBoss.name) return;
+      const boss = state.weeklyBoss;
+      const reward = Math.max(50, Number(boss.xpReward) || 100);
+      state.bossesDefeated = (state.bossesDefeated || 0) + 1;
+      applyXpAndStat(reward, 'INT', 0, 90);
+
+      state.weeklyBoss = {
+        name: '',
+        completedSessions: 0,
+        targetSessions: 1,
+        xpReward: 100,
+        daysLeft: 7
+      };
+
+      saveState();
+      render();
+      playRetroCue('levelup');
+      pushToast(`BOSS DEFEATED! Earned +${reward} XP!`, true);
+    }
+
+    function saveBossSetup(e) {
+      e.preventDefault();
+      const nameVal = (document.getElementById('boss-name-input').value || '').trim();
+      const sessionsVal = Math.max(1, Math.min(50, Number(document.getElementById('boss-sessions-input').value) || 1));
+      const xpVal = Math.max(50, Math.min(5000, Number(document.getElementById('boss-xp-input').value) || 100));
+      if (!nameVal) return;
+
+      state.weeklyBoss = {
+        name: nameVal,
+        completedSessions: 0,
+        targetSessions: sessionsVal,
+        xpReward: xpVal,
+        daysLeft: 7
+      };
+
+      saveState();
+      render();
+      playRetroCue('tick');
+      pushToast(`Boss set: "${nameVal}" (${sessionsVal} sessions for +${xpVal} XP)`);
+    }
+
+    function applyPalette(paletteInput) {
+      const key = normalizePaletteKey(paletteInput);
+      state.palette = key;
+      document.body.setAttribute('data-palette', key);
+      saveState();
+      render();
+      playRetroCue('tick');
+    }
+
+    /* =========================================================================
+       8. CONTINUOUS LEVEL-UP BAR & 3D CHARACTER CONTROLLER
+       ========================================================================= */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderContinuousBar(current, max, fillColor = 'var(--accent-hot)') {
+      const safeMax = Math.max(1, Number(max) || 1);
+      const safeCurrent = Math.max(0, Number(current) || 0);
+      const pct = Math.min(100, Math.max(0, (safeCurrent / safeMax) * 100));
+      return `
+        <div class="continuous-bar-track">
+          <div
+            class="continuous-bar-fill"
+            style="width: ${pct}%; background-color: ${fillColor};"
+          ></div>
+        </div>
+      `;
+    }
+
+    function getWeeklySummary() {
+      const nowMs = Date.now();
+      const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+
+      const recentLogs = (state.logs || []).filter((l) => {
+        const parsed = Date.parse(`${l.dateKey}T12:00:00`);
+        if (Number.isNaN(parsed)) return true;
+        return nowMs - parsed <= sevenDaysMs;
+      });
+
+      const gymSessions = recentLogs.filter((l) => l.domain === 'GYM' || l.stat === 'STR').length;
+      const studyMins = recentLogs
+        .filter((l) => l.domain === 'GATE' || l.stat === 'INT')
+        .reduce((sum, l) => sum + (Number(l.mins) || 0), 0);
+      const studyHours = Number((studyMins / 60).toFixed(1));
+
+      return { gymSessions, studyHours };
+    }
+
+    let char3dAnimId = null;
+    let char3dCleanup = null;
+
+    function destroyCharacter3D() {
+      if (char3dAnimId) {
+        cancelAnimationFrame(char3dAnimId);
+        char3dAnimId = null;
+      }
+      if (typeof char3dCleanup === 'function') {
+        char3dCleanup();
+        char3dCleanup = null;
+      }
+    }
+
+    function initCharacter3D() {
+      destroyCharacter3D();
+      const host = document.getElementById('character-3d-host');
+      if (!host || typeof THREE === 'undefined') return;
+
+      const weekly = getWeeklySummary();
+      const strLvl = state.stats?.STR?.level || 1;
+      const intLvl = state.stats?.INT?.level || 1;
+      const outfit = getOutfitForLevel(state.level);
+
+      const muscleFactor = Math.min(1, Math.max(0, (weekly.gymSessions * 0.16) + ((strLvl - 1) * 0.12)));
+      const hasGlasses = outfit.hasGlasses || intLvl >= 4 || weekly.studyHours >= 4;
+      const hasTieOrGear = outfit.hasTie || intLvl >= 7 || weekly.studyHours >= 8;
+      const hasBadge = outfit.hasBadge || state.level >= 10;
+      const isTired = typeof state.sleepHours === 'number' && state.sleepHours < 6.5;
+
+      const scene = new THREE.Scene();
+
+      const getSize = () => {
+        const w = Math.max(240, host.clientWidth || 320);
+        const h = Math.max(220, host.clientHeight || 260);
+        return { w, h };
+      };
+
+      const initialSize = getSize();
+      const camera = new THREE.PerspectiveCamera(44, initialSize.w / initialSize.h, 0.1, 100);
+      camera.position.set(0, 1.45, 4.7);
+      camera.lookAt(0, 1.12, 0);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(initialSize.w, initialSize.h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      host.innerHTML = '';
+      host.appendChild(renderer.domElement);
+
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+      scene.add(ambientLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffdf73, 1.05);
+      keyLight.position.set(3.5, 5, 4);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x7be055, 0.45);
+      rimLight.position.set(-3.5, 2.5, -2.5);
+      scene.add(rimLight);
+
+      const floorGeo = new THREE.CylinderGeometry(1.45, 1.55, 0.08, 32);
+      const floorMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(outfit.jacketColor).lerp(new THREE.Color(0x111111), 0.55),
+        roughness: 0.7,
+        metalness: 0.2
+      });
+      const floorDisc = new THREE.Mesh(floorGeo, floorMat);
+      floorDisc.position.y = -0.04;
+      scene.add(floorDisc);
+
+      const hero = new THREE.Group();
+      scene.add(hero);
+
+      const skinColor = isTired ? 0xd8a47f : 0xf2a65a;
+      const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.65 });
+      const vestMat = new THREE.MeshStandardMaterial({ color: outfit.jacketColor, roughness: 0.55 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: outfit.trimColor, roughness: 0.4 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x255896, roughness: 0.7 });
+      const bootMat = new THREE.MeshStandardMaterial({ color: 0x6b3b19, roughness: 0.75 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x253246, roughness: 0.6 });
+      const bandMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.5 });
+
+      const chestWidth = 0.68 + muscleFactor * 0.24;
+      const chestDepth = 0.42 + muscleFactor * 0.14;
+      const torsoGeo = new THREE.BoxGeometry(chestWidth, 0.82, chestDepth);
+      const torso = new THREE.Mesh(torsoGeo, vestMat);
+      torso.position.y = 1.18;
+      hero.add(torso);
+
+      const stripeGeo = new THREE.BoxGeometry(chestWidth + 0.02, 0.12, chestDepth + 0.02);
+      const stripe = new THREE.Mesh(stripeGeo, trimMat);
+      stripe.position.y = 1.44;
+      hero.add(stripe);
+
+      if (hasTieOrGear) {
+        const tieGeo = new THREE.BoxGeometry(0.11, 0.42, 0.05);
+        const tie = new THREE.Mesh(tieGeo, trimMat);
+        tie.position.set(0, 1.24, chestDepth * 0.5 + 0.02);
+        hero.add(tie);
+      }
+
+      if (hasBadge) {
+        const badgeGeo = new THREE.OctahedronGeometry(0.11, 0);
+        const badgeMat = new THREE.MeshStandardMaterial({ color: 0xffdf73, emissive: 0x664400, roughness: 0.3 });
+        const badge = new THREE.Mesh(badgeGeo, badgeMat);
+        badge.position.set(chestWidth * 0.32, 1.38, chestDepth * 0.5 + 0.03);
+        hero.add(badge);
+      }
+
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 1.92, 0);
+      hero.add(headGroup);
+
+      const headGeo = new THREE.SphereGeometry(0.36, 20, 18);
+      const head = new THREE.Mesh(headGeo, skinMat);
+      head.scale.set(0.96, 1.05, 0.96);
+      headGroup.add(head);
+
+      const spikeGeo = new THREE.ConeGeometry(0.11, 0.34, 6);
+      const spikeAngles = [
+        { x: -0.18, y: 0.34, z: 0.02, rx: 0.15, rz: 0.35 },
+        { x: 0.0, y: 0.4, z: 0.0, rx: 0.05, rz: 0.0 },
+        { x: 0.18, y: 0.34, z: 0.02, rx: 0.15, rz: -0.35 },
+        { x: -0.1, y: 0.28, z: -0.22, rx: -0.45, rz: 0.2 },
+        { x: 0.1, y: 0.28, z: -0.22, rx: -0.45, rz: -0.2 }
+      ];
+      spikeAngles.forEach((s) => {
+        const spike = new THREE.Mesh(spikeGeo, hairMat);
+        spike.position.set(s.x, s.y, s.z);
+        spike.rotation.set(s.rx, 0, s.rz);
+        headGroup.add(spike);
+      });
+
+      const bandGeo = new THREE.CylinderGeometry(0.375, 0.375, 0.1, 20, 1, true);
+      const bandMatDouble = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.5, side: THREE.DoubleSide });
+      const band = new THREE.Mesh(bandGeo, bandMatDouble);
+      band.position.y = 0.12;
+      headGroup.add(band);
+
+      const ribbonGeo = new THREE.BoxGeometry(0.08, 0.04, 0.52);
+      const ribbon = new THREE.Mesh(ribbonGeo, bandMat);
+      ribbon.position.set(0, 0.1, -0.52);
+      ribbon.rotation.x = 0.25;
+      headGroup.add(ribbon);
+
+      const eyeGeo = new THREE.SphereGeometry(0.052, 10, 10);
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+      const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+      leftEye.position.set(-0.12, 0.02, 0.33);
+      const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+      rightEye.position.set(0.12, 0.02, 0.33);
+      headGroup.add(leftEye, rightEye);
+
+      if (isTired) {
+        const bagGeo = new THREE.BoxGeometry(0.12, 0.04, 0.04);
+        const bagMat = new THREE.MeshBasicMaterial({ color: 0x4c1d95 });
+        const leftBag = new THREE.Mesh(bagGeo, bagMat);
+        leftBag.position.set(-0.12, -0.04, 0.34);
+        const rightBag = new THREE.Mesh(bagGeo, bagMat);
+        rightBag.position.set(0.12, -0.04, 0.34);
+        headGroup.add(leftBag, rightBag);
+      }
+
+      if (hasGlasses) {
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.6, roughness: 0.2 });
+        const lensGeo = new THREE.BoxGeometry(0.14, 0.09, 0.03);
+        const leftLens = new THREE.Mesh(lensGeo, glassMat);
+        leftLens.position.set(-0.12, 0.02, 0.36);
+        const rightLens = new THREE.Mesh(lensGeo, glassMat);
+        rightLens.position.set(0.12, 0.02, 0.36);
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.025, 0.03), glassMat);
+        bridge.position.set(0, 0.02, 0.36);
+        headGroup.add(leftLens, rightLens, bridge);
+      }
+
+      const armRadius = 0.11 + muscleFactor * 0.055;
+      const armGeo = new THREE.CylinderGeometry(armRadius * 0.92, armRadius, 0.66, 12);
+      const leftArmGroup = new THREE.Group();
+      leftArmGroup.position.set(-(chestWidth * 0.5 + armRadius * 0.85), 1.42, 0);
+      const leftArm = new THREE.Mesh(armGeo, skinMat);
+      leftArm.position.y = -0.28;
+      leftArmGroup.add(leftArm);
+      hero.add(leftArmGroup);
+
+      const rightArmGroup = new THREE.Group();
+      rightArmGroup.position.set(chestWidth * 0.5 + armRadius * 0.85, 1.42, 0);
+      const rightArm = new THREE.Mesh(armGeo, skinMat);
+      rightArm.position.y = -0.28;
+      rightArmGroup.add(rightArm);
+      hero.add(rightArmGroup);
+
+      const legGeo = new THREE.CylinderGeometry(0.14, 0.12, 0.68, 12);
+      const bootGeo = new THREE.BoxGeometry(0.28, 0.18, 0.42);
+
+      const leftLegGroup = new THREE.Group();
+      leftLegGroup.position.set(-0.19, 0.76, 0);
+      const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+      leftLeg.position.y = -0.34;
+      const leftBoot = new THREE.Mesh(bootGeo, bootMat);
+      leftBoot.position.set(0, -0.68, 0.06);
+      leftLegGroup.add(leftLeg, leftBoot);
+      hero.add(leftLegGroup);
+
+      const rightLegGroup = new THREE.Group();
+      rightLegGroup.position.set(0.19, 0.76, 0);
+      const rightLeg = new THREE.Mesh(legGeo, pantsMat);
+      rightLeg.position.y = -0.34;
+      const rightBoot = new THREE.Mesh(bootGeo, bootMat);
+      rightBoot.position.set(0, -0.68, 0.06);
+      rightLegGroup.add(rightLeg, rightBoot);
+      hero.add(rightLegGroup);
+
+      let isDragging = false;
+      let prevX = 0;
+      let yaw = 0.35;
+
+      const updateCameraPos = () => {
+        const radius = 4.7;
+        camera.position.x = Math.sin(yaw) * radius;
+        camera.position.z = Math.cos(yaw) * radius;
+        camera.position.y = 1.45;
+        camera.lookAt(0, 1.12, 0);
+      };
+      updateCameraPos();
+
+      const onPointerDown = (clientX) => {
+        isDragging = true;
+        prevX = clientX;
+      };
+
+      const onPointerMove = (clientX) => {
+        if (!isDragging) return;
+        const dx = clientX - prevX;
+        prevX = clientX;
+        yaw -= dx * 0.012;
+        updateCameraPos();
+      };
+
+      const onPointerUp = () => {
+        isDragging = false;
+      };
+
+      const domElem = renderer.domElement;
+      const handleMouseDown = (e) => onPointerDown(e.clientX);
+      const handleMouseMove = (e) => onPointerMove(e.clientX);
+      const handleTouchStart = (e) => {
+        if (e.touches && e.touches.length > 0) onPointerDown(e.touches[0].clientX);
+      };
+      const handleTouchMove = (e) => {
+        if (e.touches && e.touches.length > 0) onPointerMove(e.touches[0].clientX);
+      };
+
+      domElem.addEventListener('mousedown', handleMouseDown);
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseup', onPointerUp);
+      domElem.addEventListener('touchstart', handleTouchStart, { passive: true });
+      window.addEventListener('touchmove', handleTouchMove, { passive: true });
+      window.addEventListener('touchend', onPointerUp);
+
+      const handleResize = () => {
+        if (!host || !document.body.contains(host)) return;
+        const sz = getSize();
+        camera.aspect = sz.w / sz.h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(sz.w, sz.h);
+      };
+      window.addEventListener('resize', handleResize);
+
+      let t = 0;
+      const animate = () => {
+        char3dAnimId = requestAnimationFrame(animate);
+        t += 0.03;
+
+        hero.position.y = Math.sin(t * 1.4) * 0.035;
+        headGroup.rotation.y = Math.sin(t * 0.9) * 0.14;
+        leftArmGroup.rotation.x = Math.sin(t * 1.4) * 0.12 - 0.15;
+        rightArmGroup.rotation.x = -Math.sin(t * 1.4) * 0.12 - 0.15;
+        leftLegGroup.rotation.x = -Math.sin(t * 1.4) * 0.06;
+        rightLegGroup.rotation.x = Math.sin(t * 1.4) * 0.06;
+        ribbon.rotation.y = Math.sin(t * 3.2) * 0.25;
+
+        renderer.render(scene, camera);
+      };
+      animate();
+
+      char3dCleanup = () => {
+        domElem.removeEventListener('mousedown', handleMouseDown);
+        window.removeEventListener('mousemove', handleMouseMove);
+        window.removeEventListener('mouseup', onPointerUp);
+        domElem.removeEventListener('touchstart', handleTouchStart);
+        window.removeEventListener('touchmove', handleTouchMove);
+        window.removeEventListener('touchend', onPointerUp);
+        window.removeEventListener('resize', handleResize);
+        renderer.dispose();
+      };
+    }
+
+    /* =========================================================================
+       9. PAGE RENDERERS
+       ========================================================================= */
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      saveState();
+      render();
+      playRetroCue('tick');
+    }
+
+    function syncDockActiveState() {
+      ['CHAR', 'HOME', 'BOSS', 'THEME'].forEach((t) => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (!btn) return;
+        const active = state.activeTab === t;
+        btn.style.backgroundColor = active ? 'var(--bg-surface-hover)' : 'var(--bg-surface)';
+        btn.style.borderColor = active ? 'var(--accent-hot)' : 'var(--border-main)';
+        btn.style.color = active ? 'var(--accent-hot)' : 'var(--fg-primary)';
+        btn.style.fontWeight = active ? '700' : '500';
+      });
+
+      const topLogBtn = document.getElementById('btn-top-log');
+      if (topLogBtn) {
+        if (state.activeTab === 'HOME') {
+          topLogBtn.classList.remove('hidden');
+        } else {
+          topLogBtn.classList.add('hidden');
+        }
+      }
+    }
+
+    function renderCharacterTab() {
+      const weekly = getWeeklySummary();
+      const outfit = getOutfitForLevel(state.level);
+
+      return `
+        <section class="retro-panel p-4 flex flex-col items-center justify-between gap-3 min-h-[420px]">
+          <div class="font-pixel text-xs text-center pt-1" style="color: var(--accent-hot);">
+            LEVEL ${state.level}
+          </div>
+          <div id="character-3d-host" class="w-full h-72 relative cursor-grab active:cursor-grabbing rounded" style="background-color: var(--bg-outer); border: 1px solid var(--border-subtle);"></div>
+          <div class="font-mono-retro text-[11px] text-center leading-relaxed" style="color: var(--fg-secondary);">
+            ${escapeHtml(outfit.name)} · Gym: ${weekly.gymSessions}/wk · Study: ${weekly.studyHours}h/wk<br/>Drag to rotate 3D
+          </div>
+        </section>
+      `;
+    }
+
+    function renderHomeTab() {
+      const nextXp = xpRequiredForLevel(state.level);
+      const pct = Math.min(100, Math.round((state.xp / nextXp) * 100));
+      const doneCount = state.dailyQuests.filter((q) => q.done).length;
+      const totalXpAvailable = state.dailyQuests.reduce((acc, q) => acc + (q.done ? 0 : q.xp), 0);
+
+      const todosHtml = state.dailyQuests.length
+        ? state.dailyQuests
+            .map((q) => `
+              <div class="retro-card p-3 flex flex-col gap-2">
+                <button
+                  type="button"
+                  onclick="toggleDailyQuest('${q.id}')"
+                  class="flex items-center gap-2.5 text-left w-full min-w-0 cursor-pointer"
+                >
+                  <span
+                    class="font-mono-retro text-xs px-2.5 py-1 border rounded shrink-0"
+                    style="border-color: ${q.done ? 'var(--accent-ok)' : 'var(--border-main)'}; color: ${q.done ? 'var(--accent-ok)' : 'var(--fg-primary)'}; background: ${q.done ? 'var(--bg-surface-hover)' : 'transparent'};"
+                  >
+                    ${q.done ? 'Done' : 'To Do'}
+                  </span>
+                  <span class="text-xs break-words ${q.done ? 'line-through opacity-65' : ''}" style="color: var(--fg-primary);">
+                    ${escapeHtml(q.title)}
+                  </span>
+                </button>
+
+                <div class="flex items-center justify-between gap-2 font-mono-retro text-xs pl-1">
+                  <span class="px-2 py-0.5 border rounded" style="border-color: var(--border-subtle); color: var(--fg-secondary);">${q.stat}</span>
+                  <span class="font-bold" style="color: var(--accent-ok);">+${q.xp} XP</span>
+                </div>
+              </div>
+            `)
+            .join('')
+        : `<div class="retro-card p-3.5 font-mono-retro text-xs" style="color: var(--fg-secondary);">No to-do items yet. Add one below.</div>`;
+
+      const checklistBoxesHtml = state.dailyQuests.length
+        ? state.dailyQuests
+            .map((q) => `
+              <label class="retro-card p-2.5 flex items-center justify-between gap-2 font-mono-retro text-xs cursor-pointer">
+                <span class="flex items-center gap-2.5 min-w-0">
+                  <input
+                    type="checkbox"
+                    class="crit-task-checkbox w-4 h-4 accent-current shrink-0"
+                    value="${escapeHtml(q.id)}"
+                    ${q.done ? 'checked' : ''}
+                  />
+                  <span class="break-words" style="color: var(--fg-primary);">${escapeHtml(q.title)}</span>
+                </span>
+                <span class="shrink-0 font-semibold" style="color: var(--accent-ok);">+${q.xp} XP</span>
+              </label>
+            `)
+            .join('')
+        : `<div class="retro-card p-3 font-mono-retro text-xs" style="color: var(--fg-secondary);">No to-do items in today's list yet.</div>`;
+
+      return `
+        <!-- Continuous XP Bar Card -->
+        <section class="retro-panel p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2 font-mono-retro text-xs">
+            <span class="font-pixel text-xs" style="color: var(--accent-hot);">LVL ${state.level} XP</span>
+            <span class="font-bold" style="color: var(--accent-ok);">${state.xp} / ${nextXp} (${pct}%)</span>
+          </div>
+
+          ${renderContinuousBar(state.xp, nextXp, 'var(--accent-hot)')}
+
+          <div class="flex flex-col gap-1 font-mono-retro text-xs" style="color: var(--fg-secondary);">
+            <span>Completed today: ${doneCount} of ${state.dailyQuests.length} to-do items</span>
+            <span>Remaining to-do XP today: +${totalXpAvailable} XP</span>
+          </div>
+        </section>
+
+        <!-- Today's To-Do List + XP Points -->
+        <section class="retro-panel p-4 flex flex-col gap-3">
+          <div>
+            <h2 class="font-mono-retro text-xs font-bold" style="color: var(--accent-hot);">
+              TODAY'S TO-DO LIST &amp; XP POINTS
+            </h2>
+            <p class="font-mono-retro text-[11px] mt-0.5" style="color: var(--fg-secondary);">
+              Tap any task to complete it and earn XP
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            ${todosHtml}
+          </div>
+
+          <form onsubmit="addCustomQuest(event)" class="flex flex-col gap-2 pt-1">
+            <input
+              id="new-quest-title"
+              type="text"
+              maxlength="80"
+              placeholder="Add a to-do task for today..."
+              class="retro-input w-full px-3 py-2.5 font-mono-retro text-xs min-h-[42px]"
+            />
+            <div class="grid grid-cols-3 gap-2">
+              <select
+                id="new-quest-stat"
+                aria-label="Task Category"
+                class="retro-input px-2 py-2 font-mono-retro text-xs min-h-[42px]"
+              >
+                <option value="INT">INT · GATE</option>
+                <option value="STR">STR · Gym</option>
+                <option value="FOC">FOC · Focus</option>
+                <option value="VIT">VIT · Sleep</option>
+              </select>
+              <input
+                id="new-quest-xp"
+                type="number"
+                min="15"
+                max="500"
+                step="5"
+                value="80"
+                aria-label="XP Points"
+                class="retro-input px-2.5 py-2 font-mono-retro text-xs min-h-[42px]"
+              />
+              <button type="submit" class="retro-btn font-mono-retro text-xs px-3 py-2 min-h-[42px]">
+                Add Task
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Logbook Criteria & Excel Export -->
+        <section class="retro-panel p-4 flex flex-col gap-3.5">
+          <div class="flex flex-col gap-2.5 border-b pb-3" style="border-color: var(--border-subtle);">
+            <div>
+              <h2 class="font-pixel text-xs" style="color: var(--accent-hot);">
+                LOGBOOK &amp; EXCEL
+              </h2>
+              <p class="font-mono-retro text-[11px] mt-1" style="color: var(--fg-secondary);">
+                Log today's items + 3 questions, then export to Excel.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onclick="downloadExcelSheet()"
+              class="retro-btn retro-btn-primary font-mono-retro text-xs px-4 py-2.5 min-h-[42px] w-full"
+            >
+              Download Excel (.xls)
+            </button>
+          </div>
+
+          <form onsubmit="submitCriteriaLog(event)" class="flex flex-col gap-3.5 font-mono-retro text-xs">
+            <div>
+              <div class="font-bold mb-2" style="color: var(--fg-primary);">
+                THINGS DONE IN TODAY'S LIST:
+              </div>
+              <div class="flex flex-col gap-2">
+                ${checklistBoxesHtml}
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-3">
+              <div class="retro-card p-3 flex flex-col gap-1.5">
+                <label for="crit-screen-time" class="font-bold" style="color: var(--accent-hot);">
+                  1. How long screen time? (hours)
+                </label>
+                <input
+                  id="crit-screen-time"
+                  type="number"
+                  step="0.25"
+                  min="0"
+                  max="24"
+                  placeholder="0"
+                  required
+                  class="retro-input px-3 py-2.5 text-xs min-h-[42px]"
+                />
+              </div>
+
+              <div class="retro-card p-3 flex flex-col gap-1.5">
+                <label for="crit-work-hours" class="font-bold" style="color: var(--accent-hot);">
+                  2. How long did you work? (hours)
+                </label>
+                <input
+                  id="crit-work-hours"
+                  type="number"
+                  step="0.25"
+                  min="0"
+                  max="24"
+                  placeholder="0"
+                  required
+                  class="retro-input px-3 py-2.5 text-xs min-h-[42px]"
+                />
+              </div>
+            </div>
+
+            <div class="retro-card p-3 flex flex-col gap-2">
+              <div class="font-bold" style="color: var(--accent-hot);">
+                3. Are you satisfied with today?
+              </div>
+              <div class="flex flex-wrap gap-4">
+                <label class="flex items-center gap-2 cursor-pointer min-h-[36px]">
+                  <input type="radio" name="crit-satisfied" value="Yes" checked class="w-4 h-4" />
+                  <span>Yes</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer min-h-[36px]">
+                  <input type="radio" name="crit-satisfied" value="Partially" class="w-4 h-4" />
+                  <span>Partially</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer min-h-[36px]">
+                  <input type="radio" name="crit-satisfied" value="No" class="w-4 h-4" />
+                  <span>No</span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label for="crit-note" class="block mb-1" style="color: var(--fg-secondary);">
+                OPTIONAL NOTE (INCLUDED IN EXCEL)
+              </label>
+              <input
+                id="crit-note"
+                type="text"
+                maxlength="140"
+                placeholder="Optional note..."
+                class="retro-input w-full px-3 py-2.5 text-xs min-h-[42px]"
+              />
+            </div>
+
+            <div class="flex flex-col gap-2.5">
+              <span style="color: var(--fg-secondary);">
+                In Excel: <strong>${(state.dailyCriteriaLogs || []).length}</strong> check-ins · <strong>${(state.logs || []).length}</strong> sessions
+              </span>
+              <button type="submit" class="retro-btn retro-btn-primary font-mono-retro text-xs px-4 py-2.5 min-h-[44px] w-full">
+                Save Logbook Entry
+              </button>
+            </div>
+          </form>
+        </section>
+      `;
+    }
+
+    function renderBossFightTab() {
+      const boss = state.weeklyBoss || {
+        name: '',
+        completedSessions: 0,
+        targetSessions: 1,
+        xpReward: 100
+      };
+      const hasBoss = Boolean((boss.name || '').trim());
+      const done = Math.min(boss.targetSessions || 1, Math.max(0, boss.completedSessions || 0));
+      const target = Math.max(1, boss.targetSessions || 1);
+      const rewardXp = Math.max(50, Number(boss.xpReward) || 100);
+      const isReadyToDefeat = hasBoss && done >= target;
+
+      return `
+        <section class="retro-panel p-4 flex flex-col gap-4">
+          ${
+            hasBoss
+              ? `
+                <div class="flex flex-col gap-2">
+                  <div class="flex items-center justify-between gap-2 font-mono-retro text-xs">
+                    <span style="color: var(--fg-secondary);">REWARD: <strong style="color: var(--accent-ok);">+${rewardXp} XP</strong></span>
+                    <span class="retro-card px-2.5 py-1 font-bold" style="color: var(--accent-hot);">${done} / ${target} Sessions</span>
+                  </div>
+                  <h2 class="font-pixel text-xs leading-relaxed" style="color: ${isReadyToDefeat ? 'var(--accent-ok)' : 'var(--accent-hot)'};">
+                    BOSS: ${escapeHtml(boss.name)}
+                  </h2>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <div class="flex justify-between font-mono-retro text-xs" style="color: var(--fg-secondary);">
+                    <span>Boss Progress Bar</span>
+                    <span>${Math.round((done / target) * 100)}%</span>
+                  </div>
+                  ${renderContinuousBar(done, target, isReadyToDefeat ? 'var(--accent-ok)' : 'var(--accent-danger)')}
+                </div>
+
+                <div class="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onclick="completeOneBossSession()"
+                    class="retro-btn font-mono-retro text-xs px-4 py-2.5 min-h-[42px] w-full"
+                  >
+                    +1 Session Done
+                  </button>
+                  <button
+                    type="button"
+                    onclick="claimBossVictoryXp()"
+                    class="retro-btn retro-btn-primary font-mono-retro text-xs px-4 py-2.5 min-h-[42px] w-full"
+                  >
+                    Finish Boss &amp; Claim +${rewardXp} XP
+                  </button>
+                </div>
+              `
+              : `
+                <div class="retro-card p-3.5 font-mono-retro text-xs" style="color: var(--fg-secondary);">
+                  No active boss set yet. Enter what the boss is, number of sessions, and XP reward below.
+                </div>
+              `
+          }
+
+          <form onsubmit="saveBossSetup(event)" class="${hasBoss ? 'border-t pt-4' : ''} flex flex-col gap-3 font-mono-retro text-xs" style="border-color: var(--border-subtle);">
+            <div class="font-bold" style="color: var(--accent-hot);">
+              SET UP BOSS FIGHT
+            </div>
+
+            <div>
+              <label for="boss-name-input" class="block mb-1" style="color: var(--fg-secondary);">
+                WHAT IS THE BOSS?
+              </label>
+              <input
+                id="boss-name-input"
+                type="text"
+                maxlength="85"
+                required
+                placeholder="Enter boss name..."
+                class="retro-input w-full px-3 py-2.5 text-xs min-h-[42px]"
+              />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="boss-sessions-input" class="block mb-1" style="color: var(--fg-secondary);">
+                  SESSIONS
+                </label>
+                <input
+                  id="boss-sessions-input"
+                  type="number"
+                  min="1"
+                  max="50"
+                  value="1"
+                  required
+                  class="retro-input w-full px-3 py-2.5 text-xs min-h-[42px]"
+                />
+              </div>
+
+              <div>
+                <label for="boss-xp-input" class="block mb-1" style="color: var(--fg-secondary);">
+                  XP ON FINISH
+                </label>
+                <input
+                  id="boss-xp-input"
+                  type="number"
+                  min="50"
+                  max="5000"
+                  step="25"
+                  value="100"
+                  required
+                  class="retro-input w-full px-3 py-2.5 text-xs min-h-[42px]"
+                />
+              </div>
+            </div>
+
+            <button type="submit" class="retro-btn font-mono-retro text-xs px-4 py-2.5 min-h-[42px] w-full">
+              Save Boss Fight
+            </button>
+          </form>
+        </section>
+      `;
+    }
+
+    function renderSetThemePage() {
+      const themeOptions = [
+        {
+          key: 'AMBER CRT',
+          name: 'Amber CRT',
+          desc: 'Warm retro monitor amber & deep charcoal ink.'
+        },
+        {
+          key: 'PHOSPHOR GREEN',
+          name: 'Phosphor Green',
+          desc: 'Classic terminal green glow on dark forest slate.'
+        },
+        {
+          key: 'POCKET GRAY',
+          name: 'Pocket Gray',
+          desc: 'Clean handheld LCD gray with crisp contrast.'
+        }
+      ];
+
+      const cardsHtml = themeOptions
+        .map((opt) => {
+          const active = state.palette === opt.key;
+          return `
+            <div class="retro-card p-3.5 flex flex-col justify-between gap-3">
+              <div>
+                <div class="font-mono-retro text-sm font-bold" style="color: var(--accent-hot);">
+                  ${escapeHtml(opt.name)}
+                </div>
+                <p class="font-mono-retro text-xs mt-1" style="color: var(--fg-secondary);">
+                  ${escapeHtml(opt.desc)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onclick="applyPalette('${opt.key}')"
+                class="retro-btn ${active ? 'retro-btn-primary' : ''} font-mono-retro text-xs px-3.5 py-2.5 min-h-[42px] w-full"
+              >
+                ${active ? 'Active Theme' : 'Select Theme'}
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+
+      const unlocksHtml = THEME_UNLOCKS.map((u) => {
+        const isUnlocked = u.unlocked(state);
+        return `
+          <div class="retro-card p-3 flex items-center justify-between gap-2 font-mono-retro text-xs">
+            <div>
+              <span class="font-bold" style="color: ${isUnlocked ? 'var(--accent-hot)' : 'var(--fg-muted)'};">
+                ${escapeHtml(u.name)}
+              </span>
+              <div class="text-[11px] mt-0.5" style="color: var(--fg-secondary);">${escapeHtml(u.reqText)}</div>
+            </div>
+            <span style="color: ${isUnlocked ? 'var(--accent-ok)' : 'var(--fg-muted)'};">
+              ${isUnlocked ? 'Unlocked' : 'Locked'}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <section class="retro-panel p-4 flex flex-col gap-4">
+          <div>
+            <h2 class="font-pixel text-xs" style="color: var(--accent-hot);">
+              SET THEME
+            </h2>
+            <p class="font-mono-retro text-xs mt-1" style="color: var(--fg-secondary);">
+              Choose your retro color palette.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-2.5">
+            ${cardsHtml}
+          </div>
+
+          <div class="pt-2 border-t flex flex-col gap-2.5" style="border-color: var(--border-subtle);">
+            <h3 class="font-mono-retro text-xs font-bold" style="color: var(--accent-hot);">
+              PALETTES
+            </h3>
+            <div class="flex flex-col gap-2">
+              ${unlocksHtml}
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function render() {
+      syncDockActiveState();
+      const headerNameEl = document.getElementById('header-player-name');
+      if (headerNameEl) {
+        headerNameEl.textContent = state && state.playerName ? state.playerName : 'NEW PLAYER';
+      }
+      const viewport = document.getElementById('app-viewport');
+      if (!viewport || !state) return;
+
+      try {
+        destroyCharacter3D();
+        if (state.activeTab === 'HOME') {
+          viewport.innerHTML = renderHomeTab();
+        } else if (state.activeTab === 'BOSS') {
+          viewport.innerHTML = renderBossFightTab();
+        } else if (state.activeTab === 'THEME') {
+          viewport.innerHTML = renderSetThemePage();
+        } else {
+          viewport.innerHTML = renderCharacterTab();
+          initCharacter3D();
+        }
+      } catch (err) {
+        console.error('Render error:', err);
+        viewport.innerHTML = `<div class="retro-panel p-4 font-mono-retro text-xs" style="color: var(--accent-danger);">Display error: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    /* =========================================================================
+       10. INITIALIZATION & PHONE INSTALL (PWA) SETUP
+       ========================================================================= */
+    function attachMobileManifest() {
+      try {
+        const manifestLink = document.getElementById('pwa-manifest-link');
+        if (!manifestLink) return;
+        const iconSvg = encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="32" fill="#171007"/><rect x="16" y="16" width="160" height="160" rx="22" fill="none" stroke="#ffbe4d" stroke-width="8"/><text x="96" y="114" text-anchor="middle" fill="#ffbe4d" font-family="monospace" font-size="64" font-weight="bold">XP</text></svg>`
+        );
+        const manifestObj = {
+          name: 'Build Log // Retro Tracker',
+          short_name: 'Build Log',
+          display: 'standalone',
+          background_color: '#0d0904',
+          theme_color: '#ffbe4d',
+          icons: [
+            {
+              src: `data:image/svg+xml,${iconSvg}`,
+              sizes: '192x192',
+              type: 'image/svg+xml',
+              purpose: 'any'
+            }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        manifestLink.href = URL.createObjectURL(blob);
+      } catch (_err) {
+        // Ignore manifest errors in restricted previews
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      attachMobileManifest();
+      loadState();
+      applyPalette(state.palette);
+      render();
+      openOnboardingIfNeeded();
+    });
+  </script>
+</body>
+</html>
